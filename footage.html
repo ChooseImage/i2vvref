@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I2V vs Ref — Prompt Match</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #000000;
+            --bg-primary: #0a0a0a;
+            --bg-elevated: #111111;
+            --border: #1a1a1a;
+            --border-strong: #262626;
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --text-muted: #52525b;
+            --accent: #ff3d00;
+            --accent-dim: rgba(255, 61, 0, 0.15);
+            --highlight: rgba(255, 61, 0, 0.2);
+            --highlight-text: #ff6b3d;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-display: 'Space Grotesk', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg-void);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Scanline overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.03) 0px,
+                rgba(0, 0, 0, 0.03) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Grid background */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 80px 80px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Header */
+        header {
+            padding: 4rem 0 3rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: end;
+            gap: 2rem;
+        }
+
+        .title-block h1 {
+            font-family: var(--font-display);
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 700;
+            letter-spacing: -0.04em;
+            line-height: 0.9;
+            text-transform: uppercase;
+        }
+
+        .title-block h1 span {
+            color: var(--accent);
+        }
+
+        .meta-block {
+            text-align: right;
+        }
+
+        .meta-label {
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .meta-value {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            gap: 0;
+            margin-top: 2rem;
+            border: 1px solid var(--border);
+            width: fit-content;
+        }
+
+        nav a {
+            padding: 0.75rem 1.5rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-right: 1px solid var(--border);
+            transition: all 0.15s ease;
+        }
+
+        nav a:last-child {
+            border-right: none;
+        }
+
+        nav a:hover {
+            color: var(--text-primary);
+            background: var(--bg-elevated);
+        }
+
+        nav a.active {
+            color: var(--bg-void);
+            background: var(--accent);
+        }
+
+        /* Sections */
+        section {
+            padding: 4rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+        }
+
+        .section-title::before {
+            content: '//';
+            margin-right: 0.5rem;
+            color: var(--accent);
+        }
+
+        .section-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: -1rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 0;
+            border: 1px solid var(--border);
+        }
+
+        .controls button {
+            padding: 0.5rem 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            border-right: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .controls button:last-child {
+            border-right: none;
+        }
+
+        .controls button:hover {
+            color: var(--text-primary);
+            background: var(--bg-elevated);
+        }
+
+        .controls button.active {
+            color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        /* Match cards */
+        .match-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+        }
+
+        .match-card {
+            background: var(--bg-primary);
+        }
+
+        .match-card-header {
+            display: grid;
+            grid-template-columns: 4rem 1fr auto;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            gap: 1.5rem;
+        }
+
+        .match-number {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .match-theme {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+        }
+
+        .match-badge {
+            font-size: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--bg-void);
+            background: var(--accent);
+            padding: 0.375rem 0.75rem;
+            font-weight: 600;
+        }
+
+        .match-videos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .match-video {
+            background: var(--bg-primary);
+        }
+
+        .match-video-label {
+            padding: 0.5rem 1rem;
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .match-video-label .type {
+            color: var(--accent);
+        }
+
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%;
+            background: var(--bg-void);
+        }
+
+        .video-wrapper video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .match-prompts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+            border-top: 1px solid var(--border);
+        }
+
+        .match-prompt {
+            padding: 1.25rem 1.5rem;
+            background: var(--bg-void);
+        }
+
+        .prompt-label {
+            font-size: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .prompt-text {
+            font-size: 0.75rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        /* Highlighted matching text */
+        .prompt-text mark {
+            background: var(--highlight);
+            color: var(--highlight-text);
+            padding: 0.1rem 0.25rem;
+            border-radius: 0;
+        }
+
+        /* Unmatched section */
+        .unmatched-section {
+            margin-top: 3rem;
+        }
+
+        .unmatched-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            max-width: 800px;
+        }
+
+        .unmatched-header {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            gap: 1.5rem;
+        }
+
+        .unmatched-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+        }
+
+        .unmatched-badge {
+            font-size: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-primary);
+            background: #3b82f6;
+            padding: 0.375rem 0.75rem;
+            font-weight: 600;
+        }
+
+        .unmatched-prompt {
+            padding: 1.25rem 1.5rem;
+            background: var(--bg-void);
+            border-top: 1px solid var(--border);
+        }
+
+        /* Footer */
+        footer {
+            padding: 3rem 0;
+            text-align: center;
+        }
+
+        footer p {
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .match-videos,
+            .match-prompts {
+                grid-template-columns: 1fr;
+            }
+
+            .header-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .meta-block {
+                text-align: left;
+            }
+
+            .match-card-header {
+                grid-template-columns: 3rem 1fr;
+            }
+
+            .match-badge {
+                display: none;
+            }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-grid">
+                <div class="title-block">
+                    <h1>I2V <span>vs</span> Ref</h1>
+                </div>
+                <div class="meta-block">
+                    <div class="meta-label">View</div>
+                    <div class="meta-value">Prompt-Matched Scenes</div>
+                    <div class="meta-label" style="margin-top: 0.75rem;">Pairs</div>
+                    <div class="meta-value">5 Matched + 1 Unique</div>
+                </div>
+            </div>
+            <nav>
+                <a href="report.html">Scene Number</a>
+                <a href="footage.html" class="active">Prompt Match</a>
+            </nav>
+        </header>
+
+        <section>
+            <div class="section-header">
+                <h2 class="section-title">Matched Comparisons</h2>
+                <div class="controls">
+                    <button onclick="playAll()">Play All</button>
+                    <button onclick="pauseAll()">Pause</button>
+                    <button id="loop-btn" onclick="toggleLoop()">Loop Off</button>
+                </div>
+            </div>
+            <p class="section-desc">Scenes paired by similar prompt content — highlighted text shows matching concepts</p>
+
+            <div class="match-list">
+                <!-- Match 1: Grille Emergence -->
+                <div class="match-card">
+                    <div class="match-card-header">
+                        <span class="match-number">01</span>
+                        <span class="match-theme">Grille Emergence</span>
+                        <span class="match-badge">Matched</span>
+                    </div>
+                    <div class="match-videos">
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 1</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/1.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 1</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/1.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="match-prompts">
+                        <div class="match-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text"><mark>Extreme close-up</mark> of <mark>Ford Ranger Raptor grille emerging from dust cloud</mark>, <mark>harsh desert sunlight</mark> creating dramatic rim lighting on black <mark>mesh</mark> and <mark>chrome FORD lettering</mark>, particles of sand swirling in foreground, shallow depth of field blurring rocky canyon background into warm ochre bokeh, engine growl building, color palette of burnt orange vehicle against dusty <mark>amber</mark> atmosphere, feeling of <mark>predatory</mark> emergence</div>
+                        </div>
+                        <div class="match-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text"><mark>Extreme close-up</mark> of <mark>Ford Ranger Raptor's</mark> aggressive front <mark>grille emerging from dust cloud</mark>, dramatic low-angle shot, <mark>harsh desert sun</mark> creating deep shadows between hexagonal <mark>mesh</mark> patterns, <mark>chrome "RAPTOR" lettering</mark> catching blinding white highlights, warm <mark>amber</mark> color palette with deep blacks, texture of matte paint and brushed metal visible, atmosphere of <mark>predatory</mark> power awakening</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match 2: Airborne Launch -->
+                <div class="match-card">
+                    <div class="match-card-header">
+                        <span class="match-number">02</span>
+                        <span class="match-theme">Airborne Launch</span>
+                        <span class="match-badge">Matched</span>
+                    </div>
+                    <div class="match-videos">
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 2</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/2.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 3</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/3.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="match-prompts">
+                        <div class="match-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text"><mark>Wide shot</mark> from low angle as <mark>Raptor launches off desert ridge</mark>, <mark>all four wheels airborne</mark> against vast <mark>blue sky</mark>, undercarriage and specialized suspension fully visible, <mark>golden hour side-lighting</mark> sculpting the vehicle's muscular form mid-flight, red paint blazing against azure backdrop, <mark>slow-motion at 120fps</mark> capturing moment of pure power, atmosphere of <mark>gravity</mark>-defying dominance</div>
+                        </div>
+                        <div class="match-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text"><mark>Wide</mark> tracking <mark>shot</mark> following <mark>Raptor launching over desert ridge</mark> at <mark>120fps slow-motion</mark>, <mark>all four wheels airborne</mark>, sand and debris suspended in <mark>golden hour side-light</mark>, dramatic negative space of <mark>blue sky</mark> above, deep orange vehicle against cool background, BF Goodrich tires and Fox Racing shocks visible in compression, feeling of weightless defiance of <mark>gravity</mark></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match 3: Controlled Drift -->
+                <div class="match-card">
+                    <div class="match-card-header">
+                        <span class="match-number">03</span>
+                        <span class="match-theme">Controlled Drift</span>
+                        <span class="match-badge">Matched</span>
+                    </div>
+                    <div class="match-videos">
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 3</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/3.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 5</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/5.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="match-prompts">
+                        <div class="match-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text"><mark>Medium shot</mark> from passenger side as <mark>Raptor</mark> hits <mark>controlled drift</mark> on sandy wash, rear wheels kicking massive rooster tail of <mark>dust</mark>, steering wheel cranked hard left in driver's hands, late afternoon <mark>sunlight</mark> streaming through cabin casting <mark>warm amber</mark> on black leather interior with orange accents, dramatic side-lighting creating contrast between cool shadows and warm highlights, visceral display of <mark>controlled chaos</mark></div>
+                        </div>
+                        <div class="match-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text"><mark>Medium</mark>-wide <mark>shot</mark> from low angle as <mark>Raptor</mark> executes <mark>controlled drift</mark> around desert bend, dramatic <mark>dust</mark> trail backlit by setting <mark>sun</mark> creating volumetric light shafts, vehicle positioned on rule-of-thirds, <mark>warm amber</mark> color grading throughout, texture of churned sand creating dynamic leading lines, atmosphere of <mark>controlled chaos</mark> and mechanical precision</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match 4: Wheels & Sand -->
+                <div class="match-card">
+                    <div class="match-card-header">
+                        <span class="match-number">04</span>
+                        <span class="match-theme">Wheels & Sand</span>
+                        <span class="match-badge">Matched</span>
+                    </div>
+                    <div class="match-videos">
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 4</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/4.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 4</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/4.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="match-prompts">
+                        <div class="match-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text"><mark>Close-up of rear wheels</mark> spinning violently in soft <mark>sand</mark>, camera tracking alongside at ground level, knobby <mark>tire treads</mark> flinging debris directly at lens, harsh overhead desert <mark>sun</mark> creating high-contrast shadows beneath wheel wells, <mark>texture</mark> of sand granules and rubber compound visible, <mark>orange</mark> wheel well guards catching light, raw mechanical aggression and unstoppable forward momentum</div>
+                        </div>
+                        <div class="match-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text">Extreme <mark>close-up of rear wheels</mark> touching down, massive spray of <mark>sand</mark> and rocks erupting in high-speed photography, warm tungsten-like lighting from low <mark>sun</mark> creating rim lighting on spinning <mark>tire treads</mark>, rich <mark>texture</mark> of disturbed earth and flying particles, color palette of burning <mark>orange</mark> and deep brown, sound-implied roar of twin-turbo V6 engine</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match 5: Wide Approach -->
+                <div class="match-card">
+                    <div class="match-card-header">
+                        <span class="match-number">05</span>
+                        <span class="match-theme">Wide Approach</span>
+                        <span class="match-badge">Matched</span>
+                    </div>
+                    <div class="match-videos">
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 5</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/5.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="match-video">
+                            <div class="match-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 6</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/6.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="match-prompts">
+                        <div class="match-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text">Extreme <mark>wide</mark> establishing <mark>shot</mark> of <mark>Raptor</mark> charging across <mark>vast desert</mark> plain <mark>toward camera</mark>, <mark>heat shimmer rising from</mark> sand, vehicle growing larger in frame as engine roar builds to crescendo, mountains silhouetted against dramatic storm clouds gathering in background, warm foreground light contrasting with cool sky tones, <mark>sense of</mark> epic <mark>scale</mark> and relentless approach, <mark>final moment of automotive</mark> supremacy</div>
+                        </div>
+                        <div class="match-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text"><mark>Wide shot</mark> of <mark>Raptor</mark> accelerating <mark>toward camera</mark> across <mark>vast desert</mark> plateau, tiny figure against massive landscape, golden hour light creating long shadows and warm color saturation, <mark>heat shimmer rising from</mark> hood, <mark>sense of scale</mark> emphasizing both vehicle capability and endless frontier, <mark>final moment of automotive</mark> mastery conquering untamed terrain</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unmatched Section -->
+            <div class="unmatched-section">
+                <div class="section-header">
+                    <h2 class="section-title">Unmatched Scene</h2>
+                </div>
+                <p class="section-desc">Scene unique to one method with no equivalent in the other</p>
+
+                <div class="unmatched-card">
+                    <div class="unmatched-header">
+                        <span class="unmatched-title">Ref Scene 2 — Interior POV</span>
+                        <span class="unmatched-badge">Unique</span>
+                    </div>
+                    <div class="video-wrapper">
+                        <video class="scene-player" controls preload="metadata">
+                            <source src="ref/2.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                    <div class="unmatched-prompt">
+                        <div class="prompt-label">Ref Prompt</div>
+                        <div class="prompt-text">Medium shot from driver's seat perspective, hands gripping steering wheel with orange accent stitching, dashboard glowing with amber instrument lighting against harsh desert brightness through windshield, shallow depth of field blurring rocky landscape beyond, tactile leather and carbon fiber textures, color temperature shifting between cool exterior and warm interior, moment of focused preparation</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>Video Generation Comparison Report</p>
+        </footer>
+    </div>
+
+    <script>
+        let loopEnabled = false;
+
+        function playAll() {
+            document.querySelectorAll('.scene-player').forEach(video => {
+                video.currentTime = 0;
+                video.play();
+            });
+        }
+
+        function pauseAll() {
+            document.querySelectorAll('.scene-player').forEach(video => {
+                video.pause();
+            });
+        }
+
+        function toggleLoop() {
+            loopEnabled = !loopEnabled;
+            const btn = document.getElementById('loop-btn');
+            btn.textContent = loopEnabled ? 'Loop On' : 'Loop Off';
+            btn.classList.toggle('active', loopEnabled);
+            document.querySelectorAll('.scene-player').forEach(video => {
+                video.loop = loopEnabled;
+            });
+        }
+    </script>
+</body>
+</html>

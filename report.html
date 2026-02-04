@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I2V vs Ref — Video Comparison</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #000000;
+            --bg-primary: #0a0a0a;
+            --bg-elevated: #111111;
+            --border: #1a1a1a;
+            --border-strong: #262626;
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --text-muted: #52525b;
+            --accent: #ff3d00;
+            --accent-dim: rgba(255, 61, 0, 0.15);
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-display: 'Space Grotesk', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg-void);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Scanline overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.03) 0px,
+                rgba(0, 0, 0, 0.03) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Grid background */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 80px 80px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Header */
+        header {
+            padding: 4rem 0 3rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: end;
+            gap: 2rem;
+        }
+
+        .title-block h1 {
+            font-family: var(--font-display);
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 700;
+            letter-spacing: -0.04em;
+            line-height: 0.9;
+            text-transform: uppercase;
+        }
+
+        .title-block h1 span {
+            color: var(--accent);
+        }
+
+        .meta-block {
+            text-align: right;
+        }
+
+        .meta-label {
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .meta-value {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            gap: 0;
+            margin-top: 2rem;
+            border: 1px solid var(--border);
+            width: fit-content;
+        }
+
+        nav a {
+            padding: 0.75rem 1.5rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-right: 1px solid var(--border);
+            transition: all 0.15s ease;
+        }
+
+        nav a:last-child {
+            border-right: none;
+        }
+
+        nav a:hover {
+            color: var(--text-primary);
+            background: var(--bg-elevated);
+        }
+
+        nav a.active {
+            color: var(--bg-void);
+            background: var(--accent);
+        }
+
+        /* Sections */
+        section {
+            padding: 4rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+        }
+
+        .section-title::before {
+            content: '//';
+            margin-right: 0.5rem;
+            color: var(--accent);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 0;
+            border: 1px solid var(--border);
+        }
+
+        .controls button {
+            padding: 0.5rem 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            border-right: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .controls button:last-child {
+            border-right: none;
+        }
+
+        .controls button:hover {
+            color: var(--text-primary);
+            background: var(--bg-elevated);
+        }
+
+        .controls button.active {
+            color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        /* Full videos */
+        .full-videos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+        }
+
+        .video-cell {
+            background: var(--bg-primary);
+        }
+
+        .video-cell-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .video-cell-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .video-cell-label.i2v {
+            color: var(--accent);
+        }
+
+        .video-cell-label.ref {
+            color: var(--text-primary);
+        }
+
+        .video-cell-meta {
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+        }
+
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%;
+            background: var(--bg-void);
+        }
+
+        .video-wrapper iframe,
+        .video-wrapper video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Scene cards */
+        .scene-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+        }
+
+        .scene-card {
+            background: var(--bg-primary);
+        }
+
+        .scene-card-header {
+            display: grid;
+            grid-template-columns: 4rem 1fr auto;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            gap: 1.5rem;
+        }
+
+        .scene-number {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .scene-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+        }
+
+        .scene-badge {
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            padding: 0.25rem 0.75rem;
+            border: 1px solid var(--border);
+        }
+
+        .scene-videos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .scene-video {
+            background: var(--bg-primary);
+        }
+
+        .scene-video-label {
+            padding: 0.5rem 1rem;
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .scene-video-label .type {
+            color: var(--accent);
+        }
+
+        .scene-prompts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+            border-top: 1px solid var(--border);
+        }
+
+        .scene-prompt {
+            padding: 1.25rem 1.5rem;
+            background: var(--bg-void);
+        }
+
+        .prompt-label {
+            font-size: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .prompt-text {
+            font-size: 0.75rem;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        /* Placeholder for missing videos */
+        .no-video {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 16/9;
+            background: var(--bg-void);
+            border: 1px dashed var(--border-strong);
+            margin: 1px;
+        }
+
+        .no-video span {
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+        }
+
+        /* Original context */
+        .context-toggle {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            width: 100%;
+            text-align: left;
+            margin-top: 2rem;
+            transition: all 0.15s ease;
+        }
+
+        .context-toggle:hover {
+            border-color: var(--border-strong);
+            color: var(--text-secondary);
+        }
+
+        .context-toggle .icon {
+            transition: transform 0.15s ease;
+        }
+
+        .context-toggle.open .icon {
+            transform: rotate(90deg);
+        }
+
+        .context-content {
+            display: none;
+            padding: 1.5rem;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-top: none;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .context-content.open {
+            display: block;
+        }
+
+        /* Footer */
+        footer {
+            padding: 3rem 0;
+            text-align: center;
+        }
+
+        footer p {
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--text-muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .full-videos,
+            .scene-videos,
+            .scene-prompts {
+                grid-template-columns: 1fr;
+            }
+
+            .header-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .meta-block {
+                text-align: left;
+            }
+
+            .scene-card-header {
+                grid-template-columns: 3rem 1fr;
+            }
+
+            .scene-badge {
+                display: none;
+            }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-grid">
+                <div class="title-block">
+                    <h1>I2V <span>vs</span> Ref</h1>
+                </div>
+                <div class="meta-block">
+                    <div class="meta-label">Subject</div>
+                    <div class="meta-value">Ford Ranger Raptor</div>
+                    <div class="meta-label" style="margin-top: 0.75rem;">Type</div>
+                    <div class="meta-value">Video Generation Comparison</div>
+                </div>
+            </div>
+            <nav>
+                <a href="report.html" class="active">Scene Number</a>
+                <a href="footage.html">Prompt Match</a>
+            </nav>
+        </header>
+
+        <section>
+            <div class="section-header">
+                <h2 class="section-title">Full Results</h2>
+            </div>
+            <div class="full-videos">
+                <div class="video-cell">
+                    <div class="video-cell-header">
+                        <span class="video-cell-label i2v">I2V</span>
+                        <span class="video-cell-meta">5 Scenes</span>
+                    </div>
+                    <div class="video-wrapper">
+                        <iframe src="https://www.youtube.com/embed/1pEc3bREMB8" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    </div>
+                </div>
+                <div class="video-cell">
+                    <div class="video-cell-header">
+                        <span class="video-cell-label ref">REF</span>
+                        <span class="video-cell-meta">6 Scenes</span>
+                    </div>
+                    <div class="video-wrapper">
+                        <iframe src="https://www.youtube.com/embed/s-d58YIbcFI" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-header">
+                <h2 class="section-title">Scene Comparison</h2>
+                <div class="controls">
+                    <button onclick="playAll()">Play All</button>
+                    <button onclick="pauseAll()">Pause</button>
+                    <button id="loop-btn" onclick="toggleLoop()">Loop Off</button>
+                </div>
+            </div>
+
+            <div class="scene-list">
+                <!-- Scene 1 -->
+                <div class="scene-card">
+                    <div class="scene-card-header">
+                        <span class="scene-number">01</span>
+                        <span class="scene-title">Grille Close-up / Dust Emergence</span>
+                        <span class="scene-badge">Both</span>
+                    </div>
+                    <div class="scene-videos">
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 1</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/1.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 1</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/1.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="scene-prompts">
+                        <div class="scene-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text">Extreme close-up of Ford Ranger Raptor grille emerging from dust cloud, harsh desert sunlight creating dramatic rim lighting on black mesh and chrome FORD lettering, particles of sand swirling in foreground, shallow depth of field blurring rocky canyon background into warm ochre bokeh, engine growl building, color palette of burnt orange vehicle against dusty amber atmosphere, feeling of predatory emergence</div>
+                        </div>
+                        <div class="scene-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text">Extreme close-up of Ford Ranger Raptor's aggressive front grille emerging from dust cloud, dramatic low-angle shot, harsh desert sun creating deep shadows between hexagonal mesh patterns, chrome "RAPTOR" lettering catching blinding white highlights, warm amber color palette with deep blacks, texture of matte paint and brushed metal visible, atmosphere of predatory power awakening</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scene 2 -->
+                <div class="scene-card">
+                    <div class="scene-card-header">
+                        <span class="scene-number">02</span>
+                        <span class="scene-title">Launch / Driver Perspective</span>
+                        <span class="scene-badge">Both</span>
+                    </div>
+                    <div class="scene-videos">
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 2</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/2.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 2</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/2.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="scene-prompts">
+                        <div class="scene-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text">Wide shot from low angle as Raptor launches off desert ridge, all four wheels airborne against vast blue sky, undercarriage and specialized suspension fully visible, golden hour side-lighting sculpting the vehicle's muscular form mid-flight, red paint blazing against azure backdrop, slow-motion at 120fps capturing moment of pure power, atmosphere of gravity-defying dominance</div>
+                        </div>
+                        <div class="scene-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text">Medium shot from driver's seat perspective, hands gripping steering wheel with orange accent stitching, dashboard glowing with amber instrument lighting against harsh desert brightness through windshield, shallow depth of field blurring rocky landscape beyond, tactile leather and carbon fiber textures, color temperature shifting between cool exterior and warm interior, moment of focused preparation</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scene 3 -->
+                <div class="scene-card">
+                    <div class="scene-card-header">
+                        <span class="scene-number">03</span>
+                        <span class="scene-title">Drift / Airborne Tracking</span>
+                        <span class="scene-badge">Both</span>
+                    </div>
+                    <div class="scene-videos">
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 3</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/3.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 3</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/3.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="scene-prompts">
+                        <div class="scene-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text">Medium shot from passenger side as Raptor hits controlled drift on sandy wash, rear wheels kicking massive rooster tail of dust, steering wheel cranked hard left in driver's hands, late afternoon sunlight streaming through cabin casting warm amber on black leather interior with orange accents, dramatic side-lighting creating contrast between cool shadows and warm highlights, visceral display of controlled chaos</div>
+                        </div>
+                        <div class="scene-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text">Wide tracking shot following Raptor launching over desert ridge at 120fps slow-motion, all four wheels airborne, sand and debris suspended in golden hour side-light, dramatic negative space of blue sky above, deep orange vehicle against cool background, BF Goodrich tires and Fox Racing shocks visible in compression, feeling of weightless defiance of gravity</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scene 4 -->
+                <div class="scene-card">
+                    <div class="scene-card-header">
+                        <span class="scene-number">04</span>
+                        <span class="scene-title">Wheels / Sand Spray</span>
+                        <span class="scene-badge">Both</span>
+                    </div>
+                    <div class="scene-videos">
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 4</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/4.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 4</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/4.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="scene-prompts">
+                        <div class="scene-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text">Close-up of rear wheels spinning violently in soft sand, camera tracking alongside at ground level, knobby tire treads flinging debris directly at lens, harsh overhead desert sun creating high-contrast shadows beneath wheel wells, texture of sand granules and rubber compound visible, orange wheel well guards catching light, raw mechanical aggression and unstoppable forward momentum</div>
+                        </div>
+                        <div class="scene-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text">Extreme close-up of rear wheels touching down, massive spray of sand and rocks erupting in high-speed photography, warm tungsten-like lighting from low sun creating rim lighting on spinning tire treads, rich texture of disturbed earth and flying particles, color palette of burning orange and deep brown, sound-implied roar of twin-turbo V6 engine</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scene 5 -->
+                <div class="scene-card">
+                    <div class="scene-card-header">
+                        <span class="scene-number">05</span>
+                        <span class="scene-title">Wide Shot / Drift Silhouette</span>
+                        <span class="scene-badge">Both</span>
+                    </div>
+                    <div class="scene-videos">
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">I2V</span>
+                                <span>Scene 5</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="i2v/5.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 5</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/5.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="scene-prompts">
+                        <div class="scene-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text">Extreme wide establishing shot of Raptor charging across vast desert plain toward camera, heat shimmer rising from sand, vehicle growing larger in frame as engine roar builds to crescendo, mountains silhouetted against dramatic storm clouds gathering in background, warm foreground light contrasting with cool sky tones, sense of epic scale and relentless approach, final moment of automotive supremacy</div>
+                        </div>
+                        <div class="scene-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text">Medium-wide shot from low angle as Raptor executes controlled drift around desert bend, dramatic dust trail backlit by setting sun creating volumetric light shafts, vehicle positioned on rule-of-thirds, warm amber color grading throughout, texture of churned sand creating dynamic leading lines, atmosphere of controlled chaos and mechanical precision</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scene 6 -->
+                <div class="scene-card">
+                    <div class="scene-card-header">
+                        <span class="scene-number">06</span>
+                        <span class="scene-title">Final Approach</span>
+                        <span class="scene-badge">Ref Only</span>
+                    </div>
+                    <div class="scene-videos">
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">I2V</span>
+                                <span>—</span>
+                            </div>
+                            <div class="no-video">
+                                <span>No Scene</span>
+                            </div>
+                        </div>
+                        <div class="scene-video">
+                            <div class="scene-video-label">
+                                <span class="type">REF</span>
+                                <span>Scene 6</span>
+                            </div>
+                            <div class="video-wrapper">
+                                <video class="scene-player" controls preload="metadata">
+                                    <source src="ref/6.mp4" type="video/mp4">
+                                </video>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="scene-prompts">
+                        <div class="scene-prompt">
+                            <div class="prompt-label">I2V Prompt</div>
+                            <div class="prompt-text" style="color: var(--text-muted);">N/A</div>
+                        </div>
+                        <div class="scene-prompt">
+                            <div class="prompt-label">Ref Prompt</div>
+                            <div class="prompt-text">Wide shot of Raptor accelerating toward camera across vast desert plateau, tiny figure against massive landscape, golden hour light creating long shadows and warm color saturation, heat shimmer rising from hood, sense of scale emphasizing both vehicle capability and endless frontier, final moment of automotive mastery conquering untamed terrain</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="context-toggle" onclick="toggleContext()">
+                <span class="icon">→</span>
+                <span>Original Input</span>
+            </button>
+            <div class="context-content" id="context-content">
+                <strong>Text:</strong> 這是一台越野車「Ford Ranger Raptor」想製作汽車廣告影片，展示汽車性能、甩尾、加速，引擎轟鳴，電影感的鏡頭與音樂<br><br>
+                <strong>Images:</strong> 3 reference images provided
+            </div>
+        </section>
+
+        <footer>
+            <p>Video Generation Comparison Report</p>
+        </footer>
+    </div>
+
+    <script>
+        let loopEnabled = false;
+
+        function toggleContext() {
+            const content = document.getElementById('context-content');
+            const toggle = document.querySelector('.context-toggle');
+            content.classList.toggle('open');
+            toggle.classList.toggle('open');
+        }
+
+        function playAll() {
+            document.querySelectorAll('.scene-player').forEach(video => {
+                video.currentTime = 0;
+                video.play();
+            });
+        }
+
+        function pauseAll() {
+            document.querySelectorAll('.scene-player').forEach(video => {
+                video.pause();
+            });
+        }
+
+        function toggleLoop() {
+            loopEnabled = !loopEnabled;
+            const btn = document.getElementById('loop-btn');
+            btn.textContent = loopEnabled ? 'Loop On' : 'Loop Off';
+            btn.classList.toggle('active', loopEnabled);
+            document.querySelectorAll('.scene-player').forEach(video => {
+                video.loop = loopEnabled;
+            });
+        }
+    </script>
+</body>
+</html>
